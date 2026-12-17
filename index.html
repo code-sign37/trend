@@ -138,10 +138,7 @@
         <button class="act ghost" data-gesture="disco">🤘 Disko</button>
       </div>
       <div class="row" id="songRow">
-        <button class="act ghost" id="songBtn">🎧 Pakai Lagu Sendiri (MP3)</button>
-        <button class="act ghost" id="songRemove" style="display:none">✖ Hapus Lagu</button>
-        <button class="act ghost" id="dlSongBtn">⬇️ Download Lagu Orisinal Trend Ini</button>
-        <input type="file" id="songFile" accept="audio/*,.mp3" hidden>
+        <p class="note" id="songNote" style="margin:0">🎧 Lagu sudah terpasang. Buka kamera, gerakkan tangan, lagu ini yang keputar.</p>
       </div>
       <div class="row">
         <button class="act primary" id="camBtn">📷 Mulai Kamera</button>
@@ -155,7 +152,7 @@
       </div>
       <a class="dl" id="dlLink" download>⬇️ Download hasil rekaman</a>
       <div class="status" id="status"></div>
-      <p class="note">🎵 Tiap trend punya lagunya sendiri dan bunyi otomatis begitu kamu tekan Mulai Kamera / Mode Demo / ganti trend. Tips biar mulus: cahaya yang cukup, tangan jangan terlalu dekat kamera, dan latar jangan terlalu ramai. Hasil rekaman berupa video vertikal yang bisa langsung kamu upload ke TikTok/Reels.</p>
+      <p class="note">🎵 Di trend Gestur Efek, lagu yang terpasang baru bunyi setelah kamera nyala dan tanganmu bergerak. Trend lain tetap pakai lagu buatannya. Tips biar mulus: cahaya yang cukup, tangan jangan terlalu dekat kamera, dan latar jangan terlalu ramai.</p>
     </div>
   </section>
 </main>
@@ -178,10 +175,10 @@ new ResizeObserver(resize).observe(stage);resize();
 
 const MODES={
   neon:{pill:"🖐️ Gestur Efek",title:"🖐️ Trend 1 — Gestur Efek",how:[
-    "👎 Jempol ke bawah (jari lain mengepal) → HUJAN turun, lagunya jadi sendu.",
+    "👎 Jempol ke bawah (jari lain mengepal) → HUJAN turun.",
     "🫶 Bentuk hati pakai dua tangan (ujung telunjuk & jempol ketemu) → LOVE, hati pink memenuhi layar.",
-    "🤘 Gestur rock (telunjuk + kelingking naik) → DISKO, lampu warna-warni + beat funky.",
-    "Pakai Lagu Sendiri (MP3): lagu tidak langsung bunyi — nyalakan kamera, gerakkan tanganmu, lagu langsung keputar dari awal dan rekamnya klik sendiri, lagunya mulai dari awal lagi biar sinkron.",
+    "🤘 Gestur rock (telunjuk + kelingking naik) → DISKO, lampu warna-warni.",
+    "Lagunya sudah terpasang. Nyalakan kamera, lalu gerakkan tangan — lagu langsung mulai dari awal. Tidak perlu upload.",
     "Belum mau nyalain kamera? Tekan tombol Hujan / Love / Disko di bawah buat nyoba efeknya."]},
   birthday:{pill:"🎂 Selamat Ulang Tahun",title:"🎂 Trend 2 — Ucapin Selamat Ulang Tahun",how:[
     "Tulis nama yang ulang tahun di kolom bawah.",
@@ -297,7 +294,8 @@ function confetti(){
     size:6+Math.random()*7,color:colors[i%colors.length],rect:true,rot:Math.random()*Math.PI});
   for(let i=0;i<7;i++)balloons.push({x:30+Math.random()*(W-60),y:H+60,s:34+Math.random()*22,v:1.1+Math.random()*1.1,wob:Math.random()*6});
 }
-let musicGain=null,musicDest=null,rainGain=null,playingSongKey=null,customSong=null,songArmed=false,songPlaying=false,handAnchor=null,musicOn=true,audioUnlocked=false,musicTimer=null,musicStep=0,nextNoteTime=0;
+let musicGain=null,musicDest=null,rainGain=null,playingSongKey=null,customSong=null,songArmed=false,songPlaying=false,songPrimed=false,handAnchor=null,musicOn=true,audioUnlocked=false,musicTimer=null,musicStep=0,nextNoteTime=0;
+const BUILTIN_SONG_URL="https://b.top4top.io/m_4003cqznl1.mp3";
 function ensureAudio(){
   audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
   if(!musicGain){
@@ -385,9 +383,9 @@ function startMusic(){
     if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
     playingSongKey="custom";
     if(rainGain)rainGain.gain.setTargetAtTime(0,audioCtx.currentTime,0.1);
-    /* lagu sendiri tidak langsung bunyi: menunggu gerakan tangan pertama */
+    /* belum bunyi sendiri: baru keputar kalau tangan bergerak. Jangan pause() di sini,
+       karena itu membatalkan play() yang dipakai buat membuka izin suara browser. */
     if(songPlaying)customSong.audio.play().catch(()=>{});
-    else customSong.audio.pause();
     return;
   }
   if(customSong){customSong.audio.pause();songPlaying=false;songArmed=true;}
@@ -396,8 +394,21 @@ function startMusic(){
   musicTimer=setInterval(scheduleMusic,30);scheduleMusic();
 }
 function restartMusic(){if(audioUnlocked&&musicOn)startMusic();}
+function primeCustomSong(){
+  /* browser hanya mengizinkan audio.play() belakangan kalau elemennya pernah diputar saat klik */
+  if(!customSong||songPrimed)return;
+  songPrimed=true;
+  const audio=customSong.audio;
+  const pending=audio.play();
+  if(pending&&typeof pending.then==="function"){
+    pending.then(()=>{
+      if(!songPlaying){audio.pause();try{audio.currentTime=0;}catch(e){}}
+    }).catch(()=>{songPrimed=false;});
+  }
+}
 function unlockMusic(){
   /* browser baru mengizinkan suara setelah pengguna klik/ketuk sesuatu */
+  primeCustomSong();
   if(audioUnlocked)return;
   audioUnlocked=true;
   if(musicOn)startMusic();
@@ -417,36 +428,15 @@ function toggleMusic(){
   }
 }
 $("musicBtn").addEventListener("click",toggleMusic);
-/* lagu pilihan pengguna disimpan di browser ini (IndexedDB), bukan diupload ke web:
-   cukup pilih sekali, kunjungan berikutnya otomatis kepakai lagi */
-function songDB(){
-  return new Promise((resolve,reject)=>{
-    const req=indexedDB.open("trend-tangan",1);
-    req.onupgradeneeded=()=>req.result.createObjectStore("files");
-    req.onsuccess=()=>resolve(req.result);
-    req.onerror=()=>reject(req.error);
-  });
-}
-async function saveSongToBrowser(file){
-  try{const db=await songDB();
-    db.transaction("files","readwrite").objectStore("files").put({blob:file,name:file.name},"customSong");
-  }catch(e){}
-}
-async function deleteSongFromBrowser(){
-  try{const db=await songDB();
-    db.transaction("files","readwrite").objectStore("files").delete("customSong");
-  }catch(e){}
-}
-function setupCustomSong(blob,name){
-  ensureAudio();
-  if(customSong){customSong.audio.pause();URL.revokeObjectURL(customSong.url);}
-  const url=URL.createObjectURL(blob);
-  const audio=new Audio(url);audio.loop=false;audio.crossOrigin="anonymous";
-  try{
-    const src=audioCtx.createMediaElementSource(audio);
-    src.connect(musicGain);
-  }catch(err){/* kalau gagal, lagu tetap bunyi lewat speaker */}
-  customSong={audio,url,name};songArmed=true;songPlaying=false;handAnchor=null;
+function setupSongUrl(url,name){
+  if(customSong){customSong.audio.pause();}
+  const audio=new Audio();
+  audio.preload="auto";
+  audio.loop=false;
+  audio.src=url;
+  audio.load();
+  customSong={audio,url,name:name||"lagu"};
+  songArmed=true;songPlaying=false;songPrimed=false;handAnchor=null;
   audio.addEventListener("ended",()=>{
     songPlaying=false;songArmed=true;handAnchor=null;
     setStatus("🎧 Lagunya selesai. Gerakkan tanganmu lagi buat mengulang dari awal.");
@@ -455,110 +445,24 @@ function setupCustomSong(blob,name){
     if(customSong&&customSong.audio===audio&&isFinite(audio.duration)&&audio.duration>0)
       $("recBtn").textContent="🔴 Rekam "+Math.round(Math.min(audio.duration+0.7,60))+" Detik (ikut lagu)";
   });
-  $("songBtn").textContent="🎧 Ganti Lagu";
-  $("songRemove").style.display="";
+  audio.addEventListener("error",()=>{
+    setStatus("⚠️ Lagu gagal dimuat. Pastikan internet nyala, lalu muat ulang halaman.");
+  });
 }
-async function loadSavedSong(){
-  try{
-    const db=await songDB();
-    const req=db.transaction("files").objectStore("files").get("customSong");
-    req.onsuccess=()=>{
-      if(req.result&&req.result.blob){
-        setupCustomSong(req.result.blob,req.result.name||"lagu.mp3");
-        setStatus("🎧 Lagu yang kamu simpan di browser ini sudah otomatis kepakai. Nyalakan kamera, gerakkan tanganmu — lagu langsung keputar; rekamnya klik sendiri ya.");
-      }
-    };
-  }catch(e){}
-}
-$("songBtn").addEventListener("click",()=>$("songFile").click());
-$("songFile").addEventListener("change",e=>{
-  const file=e.target.files&&e.target.files[0];if(!file)return;
-  unlockMusic();
-  setupCustomSong(file,file.name);
-  saveSongToBrowser(file);
-  if(!musicOn){musicOn=true;$("musicBtn").textContent="🎵 Musik: Nyala";}
-  startMusic();
-  setStatus(camOn?"🎧 Lagu siap dan tersimpan di browser ini! Gerakkan tanganmu di depan kamera — lagu langsung keputar dari awal; rekamnya klik sendiri ya.":"🎧 Lagu siap dan tersimpan di browser ini, jadi besok-besok otomatis kepakai tanpa pilih lagi. Nyalakan kamera, lalu gerakkan tanganmu.");
-  e.target.value="";
-});
-$("songRemove").addEventListener("click",()=>{
-  if(customSong){customSong.audio.pause();URL.revokeObjectURL(customSong.url);customSong=null;songArmed=false;songPlaying=false;}
-  deleteSongFromBrowser();
-  $("songBtn").textContent="🎧 Pakai Lagu Sendiri (MP3)";
-  $("recBtn").textContent="🔴 Rekam 17 Detik";
-  $("songRemove").style.display="none";
-  playingSongKey=null;startMusic();
-  setStatus("Lagu sendiri dihapus dari browser ini, balik ke lagu buatan coding.");
-});
-loadSavedSong();
-/* download lagu orisinal trend 1 (buatan coding) sebagai WAV 17 detik,
-   buat ditempel sendiri di TikTok/CapCut */
-function encodeWav(buffer){
-  const ch=Math.min(buffer.numberOfChannels,2),sr=buffer.sampleRate,len=buffer.length;
-  const bytes=44+len*ch*2,out=new ArrayBuffer(bytes),v=new DataView(out);
-  const wstr=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
-  wstr(0,"RIFF");v.setUint32(4,bytes-8,true);wstr(8,"WAVEfmt ");
-  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
-  v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);
-  wstr(36,"data");v.setUint32(40,len*ch*2,true);
-  const chans=[];for(let c=0;c<ch;c++)chans.push(buffer.getChannelData(c));
-  let o=44;
-  for(let i=0;i<len;i++)for(let c=0;c<ch;c++){
-    const x=Math.max(-1,Math.min(1,chans[c][i]));
-    v.setInt16(o,x<0?x*32768:x*32767,true);o+=2;
-  }
-  return new Blob([out],{type:"audio/wav"});
-}
-$("dlSongBtn").addEventListener("click",async()=>{
-  const btn=$("dlSongBtn");btn.disabled=true;btn.textContent="⏳ Menyiapkan lagu…";
-  try{
-    const sr=44100,dur=17,off=new OfflineAudioContext(2,sr*dur,sr);
-    const master=off.createGain();master.gain.value=0.9;master.connect(off.destination);
-    const song=SONGS.neon,spb=60/song.bpm/2;
-    const tone=(freq,t,d,type,vol)=>{
-      const o=off.createOscillator(),g=off.createGain();
-      o.type=type;o.frequency.value=freq;
-      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001,t+d);
-      o.connect(g).connect(master);o.start(t);o.stop(t+d+0.05);
-    };
-    const kick=t=>{
-      const o=off.createOscillator(),g=off.createGain();
-      o.type="sine";o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+0.12);
-      g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
-      o.connect(g).connect(master);o.start(t);o.stop(t+0.2);
-    };
-    const hat=(t,vol)=>{
-      const len=Math.floor(sr*0.04),buf=off.createBuffer(1,len,sr),d=buf.getChannelData(0);
-      for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
-      const src=off.createBufferSource();src.buffer=buf;
-      const f=off.createBiquadFilter();f.type="highpass";f.frequency.value=7000;
-      const g=off.createGain();g.gain.value=vol;
-      src.connect(f).connect(g).connect(master);src.start(t);
-    };
-    for(let step=0;step*spb<dur;step++){
-      const bar=Math.floor(step/8)%4,st=step%8,t=step*spb;
-      if(st%2===0)kick(t);
-      hat(t,st%2===1?0.12:0.05);
-      if(st%2===0)tone(song.bass[bar],t,spb*1.8,"sine",0.3);
-      tone(song.chords[bar][song.arp[st]]*2,t,spb*0.95,song.wave,song.arpVol);
-      if(st===0)song.chords[bar].forEach(f=>tone(f,t,spb*8,"sine",0.04));
-    }
-    const rendered=await off.startRendering();
-    const a=document.createElement("a");
-    a.href=URL.createObjectURL(encodeWav(rendered));
-    a.download="lagu-orisinal-trend-tangan.wav";a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    setStatus("⬇️ Lagu orisinal trend ini terdownload (17 detik). Tempel sendiri di TikTok/CapCut, atau pilih file itu lewat tombol Pakai Lagu Sendiri.");
-  }catch(e){setStatus("⚠️ Gagal menyiapkan lagu, coba lagi ya.");}
-  btn.disabled=false;btn.textContent="⬇️ Download Lagu Orisinal Trend Ini";
-});
+setupSongUrl(BUILTIN_SONG_URL,"lagu trend");
 function playCustomSong(){
   if(!customSong||!musicOn)return;
   ensureAudio();
   songArmed=false;songPlaying=true;handAnchor=null;
-  try{customSong.audio.currentTime=0;customSong.audio.play().catch(()=>{});}catch(err){}
-  setStatus("🎧 Lagu keputar dari awal. Kalau mau rekam, klik tombol Rekam sendiri ya — lagunya mulai dari awal lagi biar sinkron.");
+  try{
+    customSong.audio.currentTime=0;
+    const pending=customSong.audio.play();
+    if(pending&&typeof pending.catch==="function")pending.catch(()=>{
+      songPlaying=false;songArmed=true;handAnchor=null;
+      setStatus("⚠️ Suara tertahan browser. Klik halaman sekali lagi, lalu gerakkan tangan.");
+    });
+  }catch(err){songPlaying=false;songArmed=true;}
+  if(songPlaying)setStatus("🎧 Lagu keputar dari awal.");
 }
 function playBirthday(){
   try{
@@ -616,17 +520,12 @@ async function startCamera(){
   });
   camOn=true;demoOn=false;stage.classList.add("cam-on");stage.classList.remove("demo-on");
   $("camBtn").textContent="📷 Kamera Nyala ✓";
-  setStatus(customSong&&songArmed?"Kamera nyala 🎧 Lagu otomatis keputar… siap-siap gerakkan tanganmu! Rekamnya klik sendiri ya.":"Kamera nyala! Angkat tanganmu ke layar 🖐️");
+  setStatus(mode==="neon"&&customSong?"Kamera nyala. Gerakkan tanganmu — lagunya langsung mulai dari awal.":"Kamera nyala! Angkat tanganmu ke layar 🖐️");
   (async function loop(){
     if(!camOn)return;
     if(!sending&&video.readyState>=2){sending=true;try{await hands.send({image:video});}catch(e){}sending=false;}
     requestAnimationFrame(loop);
   })();
-  /* lagu tersimpan otomatis keputar begitu kamera dibuka (jeda sebentar buat siap-siap),
-     atau lebih dulu kalau gerakan tangan terdeteksi */
-  if(mode==="neon"&&customSong&&songArmed&&musicOn){
-    setTimeout(()=>{if(camOn&&mode==="neon"&&customSong&&songArmed&&musicOn)playCustomSong();},900);
-  }
 }
 $("camBtn").addEventListener("click",()=>{unlockMusic();startCamera();});
 $("demoBtn").addEventListener("click",()=>{
