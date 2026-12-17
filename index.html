@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trend Tangan — Hand Tracking TikTok by Natsu</title>
+<meta name="description" content="Coba 3 trend TikTok gerakan tangan langsung dari browser: hand tracking neon, selamat ulang tahun, dan tangkap bintang. Tanpa install, kamera diproses di perangkatmu.">
+<meta property="og:title" content="Trend Tangan — Hand Tracking TikTok">
+<meta property="og:description" content="Gerakin tanganmu di depan kamera, efeknya ngikutin. 3 trend dalam 1 web, gratis dicoba semua orang.">
+<meta name="theme-color" content="#1b1035">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1100px 600px at 15% -10%,#4c1d95 0,transparent 55%),
+               radial-gradient(900px 600px at 110% 10%,#be185d 0,transparent 50%),
+               #120a26;color:#fff;min-height:100dvh;
+  }
+  header{text-align:center;padding:22px 16px 6px}
+  header h1{margin:0;font-size:clamp(28px,5vw,44px);letter-spacing:.5px}
+  header h1 .grad{background:linear-gradient(90deg,#f9a8d4,#c4b5fd,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{margin:6px auto 0;max-width:560px;color:#ddd6fe;font-size:15px;line-height:1.5}
+  main{display:flex;gap:20px;justify-content:center;align-items:flex-start;flex-wrap:wrap;padding:18px 16px 34px;max-width:1120px;margin:0 auto}
+  /* ===== Stage 9:16 ala TikTok ===== */
+  .stage-wrap{flex:0 1 420px;width:min(420px,94vw)}
+  .stage{
+    position:relative;width:100%;aspect-ratio:9/16;max-height:78dvh;margin:0 auto;
+    border-radius:26px;overflow:hidden;background:linear-gradient(160deg,#2e1065,#831843 70%,#164e63);
+    box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.14) inset;touch-action:none;
+  }
+  .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .5s}
+  .stage.cam-on video{opacity:1}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%}
+  .placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;transition:opacity .4s}
+  .stage.cam-on .placeholder,.stage.demo-on .placeholder{opacity:0;pointer-events:none}
+  .placeholder .big{font-size:74px;animation:wave 1.6s ease-in-out infinite;transform-origin:70% 80%}
+  @keyframes wave{0%,100%{transform:rotate(0)}25%{transform:rotate(16deg)}60%{transform:rotate(-10deg)}}
+  .placeholder p{margin:0;color:#ede9fe;line-height:1.55;font-size:15px}
+  .pill{position:absolute;left:12px;top:12px;z-index:5;background:rgba(10,6,30,.62);backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+  .score{position:absolute;right:12px;top:12px;z-index:5;background:rgba(10,6,30,.62);border:1px solid rgba(255,255,255,.25);
+    border-radius:999px;padding:6px 12px;font-size:14px;font-weight:800;display:none}
+  .rec-dot{position:absolute;right:14px;bottom:14px;z-index:5;display:none;align-items:center;gap:7px;background:rgba(10,6,30,.65);
+    border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+  .rec-dot i{width:11px;height:11px;border-radius:50%;background:#ef4444;animation:blink 1s steps(2) infinite}
+  .caption{position:absolute;left:0;right:0;bottom:26px;z-index:5;text-align:center;padding:0 18px;
+    font-size:clamp(17px,5vw,22px);font-weight:800;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.75);pointer-events:none}
+  @keyframes blink{50%{opacity:.25}}
+  /* overlay ulang tahun */
+  .bday{position:absolute;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:15%;pointer-events:none;text-align:center}
+  .bday.show{display:flex}
+  .bday .title{font-size:clamp(30px,9vw,42px);font-weight:900;line-height:1.15;text-shadow:0 4px 24px rgba(0,0,0,.55);
+    background:linear-gradient(90deg,#fde68a,#f9a8d4,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 14px}
+  .bday .name{font-size:clamp(20px,6vw,28px);font-weight:800;text-shadow:0 3px 16px rgba(0,0,0,.6);margin-top:4px}
+  .candles{display:flex;gap:14px;font-size:30px;margin-top:16px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+  .candles span{opacity:.22;transition:opacity .25s,transform .25s}
+  .candles span.lit{opacity:1;transform:translateY(-4px) scale(1.15)}
+  .cake{font-size:104px;line-height:1.05;filter:drop-shadow(0 14px 26px rgba(0,0,0,.5))}
+  .bday.pop .title{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+  /* ===== Panel ===== */
+  .panel{flex:1 1 330px;max-width:520px;width:min(520px,94vw)}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .tab{appearance:none;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;border-radius:18px;
+    padding:14px 8px;cursor:pointer;text-align:center;font:inherit;transition:.2s}
+  .tab .emo{font-size:30px;display:block;margin-bottom:5px}
+  .tab b{font-size:14px;display:block;line-height:1.25}
+  .tab small{color:#c4b5fd;font-size:11.5px}
+  .tab.active{background:linear-gradient(150deg,#db2777,#7c3aed);border-color:transparent;box-shadow:0 12px 30px rgba(219,39,119,.4);transform:translateY(-2px)}
+  .card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:16px 18px;margin-top:14px}
+  .card h2{margin:0 0 8px;font-size:19px}
+  .card ol{margin:0;padding-left:20px;color:#e9e4ff;line-height:1.65;font-size:14.5px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button.act{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:800;border-radius:999px;padding:13px 20px;font-size:15px;transition:.15s}
+  button.act:active{transform:scale(.97)}
+  .primary{background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;box-shadow:0 12px 28px rgba(236,72,153,.42);flex:1 1 180px}
+  .ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  .ghost:disabled{opacity:.45;cursor:not-allowed}
+  label.f{display:block;font-size:13px;font-weight:700;color:#ddd6fe;margin:2px 0 6px}
+  input[type=text]{width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.28);
+    background:rgba(10,6,30,.5);color:#fff;font:inherit;font-size:16px;outline:none}
+  input[type=text]:focus{border-color:#f9a8d4}
+  .note{font-size:12.5px;color:#b8aee0;line-height:1.55;margin-top:12px}
+  .status{font-size:14px;color:#fde68a;min-height:20px;margin-top:10px;font-weight:600}
+  a.dl{display:none;margin-top:12px;background:#065f46;color:#ecfdf5;text-decoration:none;font-weight:800;
+    border-radius:999px;padding:12px 18px;text-align:center}
+  a.dl.show{display:block}
+  footer{text-align:center;color:#8f84c4;font-size:13px;padding:0 16px 28px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🖐️ <span class="grad">Trend Tangan</span></h1>
+  <p>Trend TikTok gerakan tangan, versi web. Nyalakan kamera, gerakin tanganmu, efeknya ngikutin — langsung dari browser, tanpa install aplikasi.</p>
+</header>
+
+<main>
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div class="placeholder">
+        <div class="big">🖐️</div>
+        <p><b>Kameramu belum nyala</b><br>Tekan “Mulai Kamera” di samping, izinkan akses kamera, lalu angkat tanganmu ke layar.</p>
+        <p style="font-size:13px;color:#c4b5fd">Video diproses langsung di HP/laptopmu, tidak diupload ke mana pun.</p>
+      </div>
+      <div class="pill" id="pill">🖐️ Gestur Efek</div>
+      <div class="caption" id="caption">Tunjukkan gestur: jempol bawah / love / rock</div>
+      <div class="score" id="score">⭐ 0 · ⏱️ 30</div>
+      <div class="bday" id="bday">
+        <div class="title">Selamat<br>Ulang Tahun!</div>
+        <div class="name" id="bdayName">🎉 Buat kamu 🎉</div>
+        <div class="candles" id="candles"><span>🕯️</span><span>🕯️</span><span>🕯️</span><span>🕯️</span><span>🕯️</span></div>
+        <div class="cake">🎂</div>
+      </div>
+      <div class="rec-dot" id="recDot"><i></i><span id="recTime">REC 0s</span></div>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-mode="neon"><span class="emo">🖐️</span><b>Gestur Efek</b><small>hujan · love · disko</small></button>
+      <button class="tab" data-mode="birthday"><span class="emo">🎂</span><b>Ulang Tahun</b><small>buka telapak = pesta</small></button>
+      <button class="tab" data-mode="star"><span class="emo">⭐</span><b>Tangkap Bintang</b><small>game 30 detik</small></button>
+    </div>
+
+    <div class="card">
+      <h2 id="howTitle">🖐️ Trend 1 — Gestur Efek</h2>
+      <ol id="howList"></ol>
+      <div id="nameBox" style="display:none;margin-top:14px">
+        <label class="f" for="nameInput">Nama yang ulang tahun</label>
+        <input type="text" id="nameInput" maxlength="24" placeholder="mis. Sayang" autocomplete="off">
+      </div>
+      <div class="row" id="gestureBtns">
+        <button class="act ghost" data-gesture="rain">👎 Hujan</button>
+        <button class="act ghost" data-gesture="love">🫶 Love</button>
+        <button class="act ghost" data-gesture="disco">🤘 Disko</button>
+      </div>
+      <div class="row" id="songRow">
+        <button class="act ghost" id="songBtn">🎧 Pakai Lagu Sendiri (MP3)</button>
+        <button class="act ghost" id="songRemove" style="display:none">✖ Hapus Lagu</button>
+        <button class="act ghost" id="dlSongBtn">⬇️ Download Lagu Orisinal Trend Ini</button>
+        <input type="file" id="songFile" accept="audio/*,.mp3" hidden>
+      </div>
+      <div class="row">
+        <button class="act primary" id="camBtn">📷 Mulai Kamera</button>
+        <button class="act ghost" id="demoBtn">🖱️ Mode Demo</button>
+      </div>
+      <div class="row">
+        <button class="act ghost" id="recBtn">🔴 Rekam 10 Detik</button>
+        <button class="act ghost" id="shotBtn">📸 Simpan Foto</button>
+        <button class="act ghost" id="musicBtn">🎵 Musik: Nyala</button>
+        <button class="act ghost" id="shareBtn">🔗 Bagikan</button>
+      </div>
+      <a class="dl" id="dlLink" download>⬇️ Download hasil rekaman</a>
+      <div class="status" id="status"></div>
+      <p class="note">🎵 Tiap trend punya lagunya sendiri dan bunyi otomatis begitu kamu tekan Mulai Kamera / Mode Demo / ganti trend. Tips biar mulus: cahaya yang cukup, tangan jangan terlalu dekat kamera, dan latar jangan terlalu ramai. Hasil rekaman berupa video vertikal yang bisa langsung kamu upload ke TikTok/Reels.</p>
+    </div>
+  </section>
+</main>
+<footer>dibuat pakai coding sama natsu 🫶 · kamera diproses 100% di browser kamu</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const stage=$("stage"),video=$("video"),canvas=$("canvas"),ctx=canvas.getContext("2d");
+const pill=$("pill"),scoreEl=$("score"),statusEl=$("status"),bdayEl=$("bday"),candlesEl=$("candles");
+let W=360,H=640,DPR=1;
+function resize(){
+  const r=stage.getBoundingClientRect();W=r.width;H=r.height;
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+}
+new ResizeObserver(resize).observe(stage);resize();
+
+const MODES={
+  neon:{pill:"🖐️ Gestur Efek",title:"🖐️ Trend 1 — Gestur Efek",how:[
+    "👎 Jempol ke bawah (jari lain mengepal) → HUJAN turun, lagunya jadi sendu.",
+    "🫶 Bentuk hati pakai dua tangan (ujung telunjuk & jempol ketemu) → LOVE, hati pink memenuhi layar.",
+    "🤘 Gestur rock (telunjuk + kelingking naik) → DISKO, lampu warna-warni + beat funky.",
+    "Pakai Lagu Sendiri (MP3): lagu tidak langsung bunyi — nyalakan kamera, gerakkan tanganmu, lagu langsung keputar dari awal dan rekamnya klik sendiri, lagunya mulai dari awal lagi biar sinkron.",
+    "Belum mau nyalain kamera? Tekan tombol Hujan / Love / Disko di bawah buat nyoba efeknya."]},
+  birthday:{pill:"🎂 Selamat Ulang Tahun",title:"🎂 Trend 2 — Ucapin Selamat Ulang Tahun",how:[
+    "Tulis nama yang ulang tahun di kolom bawah.",
+    "Angkat jari satu-satu: tiap jari yang terangkat menyalakan satu lilin di kue.",
+    "Buka telapak tangan lebar-lebar (5 jari) — confetti meledak, balon naik, lagu ulang tahun bunyi!"]},
+  star:{pill:"⭐ Tangkap Bintang",title:"⭐ Trend 3 — Tangkap Bintang",how:[
+    "Bintang bakal jatuh dari atas layar selama 30 detik.",
+    "Sentuh bintang pakai ujung jarimu buat menangkapnya, tiap bintang = 1 poin.",
+    "Cubit pas nangkep bintang emas buat bonus +3. Berani adu skor sama temanmu?"]}
+};
+let mode="neon";
+const particles=[],trails=[],stars=[],balloons=[];
+let handsData=[],camOn=false,demoOn=false,pointer={x:0,y:0,down:false,inside:false};
+let score=0,timeLeft=30,starTimer=null,lastStarSpawn=0,hue=320;
+let prevPinch=false,prevOpen=false,lastBday=0,audioCtx=null;
+
+function setStatus(t){statusEl.textContent=t||"";}
+function setMode(m){
+  mode=m;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
+  pill.textContent=MODES[m].pill;
+  $("howTitle").textContent=MODES[m].title;
+  $("howList").innerHTML=MODES[m].how.map(s=>"<li>"+s+"</li>").join("");
+  $("nameBox").style.display=m==="birthday"?"block":"none";
+  bdayEl.classList.toggle("show",m==="birthday");
+  scoreEl.style.display=m==="star"?"block":"none";
+  $("caption").style.display=m==="neon"?"block":"none";
+  $("gestureBtns").style.display=m==="neon"?"flex":"none";
+  $("songRow").style.display=m==="neon"?"flex":"none";
+  if(!customSong)$("recBtn").textContent=m==="neon"?"🔴 Rekam 17 Detik":"🔴 Rekam 10 Detik";
+  particles.length=0;trails.length=0;stars.length=0;balloons.length=0;
+  if(m==="star")startStarGame();else stopStarGame();
+  if(m==="birthday")updateBdayName();
+  restartMusic(); /* lagu ikut ganti sesuai trend */
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{unlockMusic();setMode(b.dataset.mode);}));
+$("nameInput").addEventListener("input",updateBdayName);
+function updateBdayName(){
+  const n=$("nameInput").value.trim();
+  $("bdayName").textContent=n?("🎉 "+n+" 🎉"):"🎉 Buat kamu 🎉";
+}
+
+/* ---------- pemetaan titik tangan ke layar (kamera mirror + object-fit cover) ---------- */
+function mapPoint(lm){
+  const vw=video.videoWidth||640,vh=video.videoHeight||480;
+  const s=Math.max(W/vw,H/vh),dw=vw*s,dh=vh*s,ox=(W-dw)/2,oy=(H-dh)/2;
+  return{x:W-(lm.x*dw+ox),y:lm.y*dh+oy};
+}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function analyze(lms){
+  const pts=lms.map(mapPoint);
+  const pinch=dist(lms[4],lms[8])<0.055;
+  const ext={};
+  [["index",8,6],["middle",12,10],["ring",16,14],["pinky",20,18]].forEach(([name,tip,pip])=>{
+    ext[name]=dist(lms[tip],lms[0])>dist(lms[pip],lms[0])+0.02;
+  });
+  let fingers=Object.values(ext).filter(Boolean).length;
+  if(dist(lms[4],lms[17])>dist(lms[3],lms[17])+0.02)fingers++;
+  /* 👎 jempol bawah: 4 jari mengepal, ujung jempol paling bawah */
+  const folded=!ext.index&&!ext.middle&&!ext.ring&&!ext.pinky;
+  const thumbDown=folded&&lms[4].y>lms[2].y+0.06&&
+    lms[4].y>=Math.max(lms[8].y,lms[12].y,lms[16].y,lms[20].y)-0.02;
+  /* 🤘 rock: telunjuk + kelingking naik, tengah + manis mengepal */
+  const rock=ext.index&&ext.pinky&&!ext.middle&&!ext.ring;
+  return{pts,lms,pinch,fingers,open:fingers>=4,ext,thumbDown,rock,
+    tips:[4,8,12,16,20].map(i=>pts[i])};
+}
+/* ---------- gestur trend 1: hujan / love / disko ---------- */
+let gesture=null,candidate=null,candidateSince=0,gestureUntil=0,demoGesture=null,demoGestureUntil=0;
+const GESTURE_CAPTION={rain:"Jempol ke bawah -> HUJAN 🌧️",love:"Love -> LOVE 💖",disco:"Rock -> DISKO 🪩"};
+function detectGesture(hs){
+  const real=hs.filter(h=>h.lms);
+  if(real.length>=2){
+    const[a,b]=real;
+    /* 🫶 hati dua tangan: ujung telunjuk ketemu + ujung jempol ketemu */
+    if(dist(a.lms[8],b.lms[8])<0.14&&dist(a.lms[4],b.lms[4])<0.14)return"love";
+  }
+  if(real.some(h=>h.thumbDown))return"rain";
+  if(real.some(h=>h.rock))return"disco";
+  return null;
+}
+function updateGesture(hs){
+  const now=performance.now();
+  let g=detectGesture(hs);
+  if(!g&&demoGesture&&now<demoGestureUntil)g=demoGesture;
+  if(g!==candidate){candidate=g;candidateSince=now;}
+  if(g&&now-candidateSince>220){gesture=g;gestureUntil=now+1000;}
+  else if(!g&&now>gestureUntil)gesture=null;
+  const cap=gesture?GESTURE_CAPTION[gesture]:"Tunjukkan gestur: jempol bawah / love / rock";
+  const el=$("caption");if(el.textContent!==cap)el.textContent=cap;
+  return gesture;
+}
+document.querySelectorAll("[data-gesture]").forEach(b=>b.addEventListener("click",()=>{
+  unlockMusic();
+  demoGesture=b.dataset.gesture;demoGestureUntil=performance.now()+4000;
+  candidate=demoGesture;candidateSince=0;
+  setStatus("Efek "+GESTURE_CAPTION[demoGesture]+" nyala 4 detik. Di kamera, efeknya ngikutin gestur tanganmu.");
+}));
+const CONNECTIONS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+/* ---------- efek ---------- */
+function burst(x,y,emojis,n,power){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,v=(power||3)*(0.4+Math.random());
+    particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.6,life:1,decay:0.012+Math.random()*0.014,
+      size:18+Math.random()*22,emo:emojis[Math.floor(Math.random()*emojis.length)],rot:(Math.random()-.5)*.6});
+  }
+}
+function confetti(){
+  const colors=["#f472b6","#a78bfa","#67e8f9","#fde68a","#86efac","#fca5a5"];
+  for(let i=0;i<130;i++)particles.push({x:Math.random()*W,y:-20-Math.random()*H*0.35,
+    vx:(Math.random()-.5)*2.2,vy:2+Math.random()*3.2,life:1,decay:0.004+Math.random()*0.005,
+    size:6+Math.random()*7,color:colors[i%colors.length],rect:true,rot:Math.random()*Math.PI});
+  for(let i=0;i<7;i++)balloons.push({x:30+Math.random()*(W-60),y:H+60,s:34+Math.random()*22,v:1.1+Math.random()*1.1,wob:Math.random()*6});
+}
+let musicGain=null,musicDest=null,rainGain=null,playingSongKey=null,customSong=null,songArmed=false,songPlaying=false,handAnchor=null,musicOn=true,audioUnlocked=false,musicTimer=null,musicStep=0,nextNoteTime=0;
+function ensureAudio(){
+  audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+  if(!musicGain){
+    musicGain=audioCtx.createGain();musicGain.gain.value=0.9;
+    musicGain.connect(audioCtx.destination);
+    try{musicDest=audioCtx.createMediaStreamDestination();musicGain.connect(musicDest);}catch(e){}
+    try{
+      const len=audioCtx.sampleRate*2,buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),d=buf.getChannelData(0);
+      let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.04*w)/1.04;d[i]=last*3.2;}
+      const src=audioCtx.createBufferSource();src.buffer=buf;src.loop=true;
+      const f=audioCtx.createBiquadFilter();f.type="lowpass";f.frequency.value=1400;
+      rainGain=audioCtx.createGain();rainGain.gain.value=0;
+      src.connect(f).connect(rainGain).connect(musicGain);src.start();
+    }catch(e){}
+  }
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq,t,dur,type,vol){
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(musicGain);o.start(t);o.stop(t+dur+0.05);
+}
+function kick(t){
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type="sine";o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+0.12);
+  g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+  o.connect(g).connect(musicGain);o.start(t);o.stop(t+0.2);
+}
+function hat(t,vol){
+  const len=audioCtx.sampleRate*0.04,buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=audioCtx.createBufferSource();src.buffer=buf;
+  const f=audioCtx.createBiquadFilter();f.type="highpass";f.frequency.value=7000;
+  const g=audioCtx.createGain();g.gain.value=vol;
+  src.connect(f).connect(g).connect(musicGain);src.start(t);
+}
+/* tiap trend punya lagu sendiri, semua orisinal buatan coding (WebAudio) */
+const SONGS={
+  neon:{label:"lagu trend gestur",bpm:97,wave:"triangle",arpVol:0.13,drums:true,
+    chords:[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]],
+    bass:[130.81,110,87.31,98],arp:[0,1,2,1,0,1,2,1]},
+  rain:{label:"piano sendu + suara hujan",bpm:76,wave:"sine",arpVol:0.17,drums:false,
+    chords:[[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,196,246.94]],
+    bass:[110,87.31,98,82.41],arp:[0,1,2,1,0,1,2,1]},
+  love:{label:"pop romantis love",bpm:100,wave:"triangle",arpVol:0.15,drums:true,
+    chords:[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]],
+    bass:[130.81,110,87.31,98],arp:[0,1,2,1,2,1,0,1]},
+  disco:{label:"funk disko",bpm:118,wave:"sawtooth",arpVol:0.05,drums:true,
+    chords:[[220,277.18,329.63],[196,246.94,293.66],[174.61,220,261.63],[196,246.94,311.13]],
+    bass:[110,110,98,98],arp:[0,0,1,0,2,0,1,2]},
+  birthday:{label:"iringan pesta ulang tahun",bpm:96,wave:"sine",arpVol:0.16,drums:false,
+    chords:[[261.63,329.63,392],[349.23,440,523.25],[392,493.88,587.33],[261.63,329.63,392]],
+    bass:[130.81,174.61,196,130.81],arp:[0,1,2,1,2,1,0,1]},
+  star:{label:"chiptune game bintang",bpm:134,wave:"square",arpVol:0.055,drums:true,
+    chords:[[293.66,369.99,440],[246.94,293.66,369.99],[220,277.18,329.63],[246.94,311.13,369.99]],
+    bass:[146.83,123.47,110,123.47],arp:[0,2,1,2,0,2,1,2]}
+};
+function scheduleMusic(){
+  const key=mode==="neon"?(gesture||"neon"):mode;
+  if(key!==playingSongKey){playingSongKey=key;musicStep=0;nextNoteTime=audioCtx.currentTime+0.06;}
+  if(rainGain)rainGain.gain.setTargetAtTime(key==="rain"?0.055:0,audioCtx.currentTime,0.25);
+  const song=SONGS[key]||SONGS.neon;
+  const spb=60/song.bpm/2; /* per 8th note */
+  while(nextNoteTime<audioCtx.currentTime+0.14){
+    const bar=Math.floor(musicStep/8)%4,step=musicStep%8,t=nextNoteTime;
+    if(song.drums){
+      if(step%2===0)kick(t);
+      hat(t,step%2===1?0.12:0.05);
+    }else if(step===0||step===4){
+      tone(1567.98,t,0.25,"sine",0.05); /* bunyi lonceng lembut */
+    }
+    if(step%2===0)tone(song.bass[bar],t,spb*1.8,"sine",0.3);
+    tone(song.chords[bar][song.arp[step]]*2,t,spb*0.95,song.wave,song.arpVol);
+    if(step===0)song.chords[bar].forEach(f=>tone(f,t,spb*8,"sine",0.04));
+    musicStep++;nextNoteTime+=spb;
+  }
+}
+function startMusic(){
+  if(!musicOn||!audioUnlocked)return;
+  ensureAudio();
+  if(mode==="neon"&&customSong){
+    if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+    playingSongKey="custom";
+    if(rainGain)rainGain.gain.setTargetAtTime(0,audioCtx.currentTime,0.1);
+    /* lagu sendiri tidak langsung bunyi: menunggu gerakan tangan pertama */
+    if(songPlaying)customSong.audio.play().catch(()=>{});
+    else customSong.audio.pause();
+    return;
+  }
+  if(customSong){customSong.audio.pause();songPlaying=false;songArmed=true;}
+  if(musicTimer)clearInterval(musicTimer);
+  musicStep=0;nextNoteTime=audioCtx.currentTime+0.06;
+  musicTimer=setInterval(scheduleMusic,30);scheduleMusic();
+}
+function restartMusic(){if(audioUnlocked&&musicOn)startMusic();}
+function unlockMusic(){
+  /* browser baru mengizinkan suara setelah pengguna klik/ketuk sesuatu */
+  if(audioUnlocked)return;
+  audioUnlocked=true;
+  if(musicOn)startMusic();
+}
+function toggleMusic(){
+  audioUnlocked=true;
+  musicOn=!musicOn;
+  $("musicBtn").textContent=musicOn?"🎵 Musik: Nyala":"🎵 Musik: Mati";
+  if(musicOn){
+    startMusic();
+    setStatus("🎵 Musik nyala. Tiap trend & gestur lagunya beda-beda, dan ikut terekam ke video.");
+  }else{
+    clearInterval(musicTimer);musicTimer=null;playingSongKey=null;
+    if(customSong){customSong.audio.pause();songPlaying=false;songArmed=true;}
+    if(rainGain)rainGain.gain.setTargetAtTime(0,audioCtx.currentTime,0.1);
+    setStatus("🎵 Musik mati. Nyalakan lagi lewat tombol Musik ya.");
+  }
+}
+$("musicBtn").addEventListener("click",toggleMusic);
+/* lagu pilihan pengguna disimpan di browser ini (IndexedDB), bukan diupload ke web:
+   cukup pilih sekali, kunjungan berikutnya otomatis kepakai lagi */
+function songDB(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open("trend-tangan",1);
+    req.onupgradeneeded=()=>req.result.createObjectStore("files");
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function saveSongToBrowser(file){
+  try{const db=await songDB();
+    db.transaction("files","readwrite").objectStore("files").put({blob:file,name:file.name},"customSong");
+  }catch(e){}
+}
+async function deleteSongFromBrowser(){
+  try{const db=await songDB();
+    db.transaction("files","readwrite").objectStore("files").delete("customSong");
+  }catch(e){}
+}
+function setupCustomSong(blob,name){
+  ensureAudio();
+  if(customSong){customSong.audio.pause();URL.revokeObjectURL(customSong.url);}
+  const url=URL.createObjectURL(blob);
+  const audio=new Audio(url);audio.loop=false;audio.crossOrigin="anonymous";
+  try{
+    const src=audioCtx.createMediaElementSource(audio);
+    src.connect(musicGain);
+  }catch(err){/* kalau gagal, lagu tetap bunyi lewat speaker */}
+  customSong={audio,url,name};songArmed=true;songPlaying=false;handAnchor=null;
+  audio.addEventListener("ended",()=>{
+    songPlaying=false;songArmed=true;handAnchor=null;
+    setStatus("🎧 Lagunya selesai. Gerakkan tanganmu lagi buat mengulang dari awal.");
+  });
+  audio.addEventListener("loadedmetadata",()=>{
+    if(customSong&&customSong.audio===audio&&isFinite(audio.duration)&&audio.duration>0)
+      $("recBtn").textContent="🔴 Rekam "+Math.round(Math.min(audio.duration+0.7,60))+" Detik (ikut lagu)";
+  });
+  $("songBtn").textContent="🎧 Ganti Lagu";
+  $("songRemove").style.display="";
+}
+async function loadSavedSong(){
+  try{
+    const db=await songDB();
+    const req=db.transaction("files").objectStore("files").get("customSong");
+    req.onsuccess=()=>{
+      if(req.result&&req.result.blob){
+        setupCustomSong(req.result.blob,req.result.name||"lagu.mp3");
+        setStatus("🎧 Lagu yang kamu simpan di browser ini sudah otomatis kepakai. Nyalakan kamera, gerakkan tanganmu — lagu langsung keputar; rekamnya klik sendiri ya.");
+      }
+    };
+  }catch(e){}
+}
+$("songBtn").addEventListener("click",()=>$("songFile").click());
+$("songFile").addEventListener("change",e=>{
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  unlockMusic();
+  setupCustomSong(file,file.name);
+  saveSongToBrowser(file);
+  if(!musicOn){musicOn=true;$("musicBtn").textContent="🎵 Musik: Nyala";}
+  startMusic();
+  setStatus(camOn?"🎧 Lagu siap dan tersimpan di browser ini! Gerakkan tanganmu di depan kamera — lagu langsung keputar dari awal; rekamnya klik sendiri ya.":"🎧 Lagu siap dan tersimpan di browser ini, jadi besok-besok otomatis kepakai tanpa pilih lagi. Nyalakan kamera, lalu gerakkan tanganmu.");
+  e.target.value="";
+});
+$("songRemove").addEventListener("click",()=>{
+  if(customSong){customSong.audio.pause();URL.revokeObjectURL(customSong.url);customSong=null;songArmed=false;songPlaying=false;}
+  deleteSongFromBrowser();
+  $("songBtn").textContent="🎧 Pakai Lagu Sendiri (MP3)";
+  $("recBtn").textContent="🔴 Rekam 17 Detik";
+  $("songRemove").style.display="none";
+  playingSongKey=null;startMusic();
+  setStatus("Lagu sendiri dihapus dari browser ini, balik ke lagu buatan coding.");
+});
+loadSavedSong();
+/* download lagu orisinal trend 1 (buatan coding) sebagai WAV 17 detik,
+   buat ditempel sendiri di TikTok/CapCut */
+function encodeWav(buffer){
+  const ch=Math.min(buffer.numberOfChannels,2),sr=buffer.sampleRate,len=buffer.length;
+  const bytes=44+len*ch*2,out=new ArrayBuffer(bytes),v=new DataView(out);
+  const wstr=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  wstr(0,"RIFF");v.setUint32(4,bytes-8,true);wstr(8,"WAVEfmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);
+  wstr(36,"data");v.setUint32(40,len*ch*2,true);
+  const chans=[];for(let c=0;c<ch;c++)chans.push(buffer.getChannelData(c));
+  let o=44;
+  for(let i=0;i<len;i++)for(let c=0;c<ch;c++){
+    const x=Math.max(-1,Math.min(1,chans[c][i]));
+    v.setInt16(o,x<0?x*32768:x*32767,true);o+=2;
+  }
+  return new Blob([out],{type:"audio/wav"});
+}
+$("dlSongBtn").addEventListener("click",async()=>{
+  const btn=$("dlSongBtn");btn.disabled=true;btn.textContent="⏳ Menyiapkan lagu…";
+  try{
+    const sr=44100,dur=17,off=new OfflineAudioContext(2,sr*dur,sr);
+    const master=off.createGain();master.gain.value=0.9;master.connect(off.destination);
+    const song=SONGS.neon,spb=60/song.bpm/2;
+    const tone=(freq,t,d,type,vol)=>{
+      const o=off.createOscillator(),g=off.createGain();
+      o.type=type;o.frequency.value=freq;
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+      o.connect(g).connect(master);o.start(t);o.stop(t+d+0.05);
+    };
+    const kick=t=>{
+      const o=off.createOscillator(),g=off.createGain();
+      o.type="sine";o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+0.12);
+      g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+      o.connect(g).connect(master);o.start(t);o.stop(t+0.2);
+    };
+    const hat=(t,vol)=>{
+      const len=Math.floor(sr*0.04),buf=off.createBuffer(1,len,sr),d=buf.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+      const src=off.createBufferSource();src.buffer=buf;
+      const f=off.createBiquadFilter();f.type="highpass";f.frequency.value=7000;
+      const g=off.createGain();g.gain.value=vol;
+      src.connect(f).connect(g).connect(master);src.start(t);
+    };
+    for(let step=0;step*spb<dur;step++){
+      const bar=Math.floor(step/8)%4,st=step%8,t=step*spb;
+      if(st%2===0)kick(t);
+      hat(t,st%2===1?0.12:0.05);
+      if(st%2===0)tone(song.bass[bar],t,spb*1.8,"sine",0.3);
+      tone(song.chords[bar][song.arp[st]]*2,t,spb*0.95,song.wave,song.arpVol);
+      if(st===0)song.chords[bar].forEach(f=>tone(f,t,spb*8,"sine",0.04));
+    }
+    const rendered=await off.startRendering();
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(encodeWav(rendered));
+    a.download="lagu-orisinal-trend-tangan.wav";a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    setStatus("⬇️ Lagu orisinal trend ini terdownload (17 detik). Tempel sendiri di TikTok/CapCut, atau pilih file itu lewat tombol Pakai Lagu Sendiri.");
+  }catch(e){setStatus("⚠️ Gagal menyiapkan lagu, coba lagi ya.");}
+  btn.disabled=false;btn.textContent="⬇️ Download Lagu Orisinal Trend Ini";
+});
+function playCustomSong(){
+  if(!customSong||!musicOn)return;
+  ensureAudio();
+  songArmed=false;songPlaying=true;handAnchor=null;
+  try{customSong.audio.currentTime=0;customSong.audio.play().catch(()=>{});}catch(err){}
+  setStatus("🎧 Lagu keputar dari awal. Kalau mau rekam, klik tombol Rekam sendiri ya — lagunya mulai dari awal lagi biar sinkron.");
+}
+function playBirthday(){
+  try{
+    ensureAudio();
+    const N={G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:784};
+    const seq=[["G4",.75],["G4",.25],["A4",1],["G4",1],["C5",1],["B4",1.75],["G4",.75],["G4",.25],["A4",1],["G4",1],["D5",1],["C5",1.75],
+               ["G4",.75],["G4",.25],["G5",1],["E5",1],["C5",1],["B4",1],["A4",1.75],["F5",.75],["F5",.25],["E5",1],["C5",1],["D5",1],["C5",2]];
+    let t=audioCtx.currentTime+0.05;const beat=0.42;
+    seq.forEach(([n,d])=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type="triangle";o.frequency.value=N[n];
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.22,t+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+d*beat*0.95);
+      o.connect(g).connect(musicGain);o.start(t);o.stop(t+d*beat);
+      t+=d*beat;
+    });
+  }catch(e){/* audio opsional */}
+}
+function triggerBirthday(){
+  const now=performance.now();if(now-lastBday<4500)return;lastBday=now;
+  confetti();playBirthday();
+  bdayEl.classList.remove("pop");void bdayEl.offsetWidth;bdayEl.classList.add("pop");
+  burst(W/2,H*0.42,["🎉","✨","💖","🎊"],26,4.2);
+  setStatus("🎂 Selamat ulang tahun! Cubit / buka telapak lagi buat ngulang pestanya.");
+}
+
+/* ---------- game bintang ---------- */
+function startStarGame(){
+  score=0;timeLeft=30;stars.length=0;updateScore();
+  stopStarGame();
+  starTimer=setInterval(()=>{timeLeft--;updateScore();
+    if(timeLeft<=0){stopStarGame();setStatus("⏱️ Waktu habis! Skor kamu ⭐ "+score+". Tekan tab Tangkap Bintang buat main lagi.");
+      burst(W/2,H/2,["⭐","🏆","✨"],30,4);}},1000);
+}
+function stopStarGame(){if(starTimer){clearInterval(starTimer);starTimer=null;}}
+function updateScore(){scoreEl.textContent="⭐ "+score+" · ⏱️ "+Math.max(timeLeft,0);}
+
+/* ---------- kamera + MediaPipe Hands ---------- */
+let hands=null,sending=false;
+async function startCamera(){
+  if(camOn)return;
+  if(typeof Hands==="undefined"){setStatus("⚠️ Library hand tracking gagal dimuat. Cek koneksi internet, atau pakai Mode Demo dulu ya.");return;}
+  setStatus("Meminta izin kamera…");
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false});
+    video.srcObject=stream;await video.play();
+  }catch(e){
+    setStatus("⚠️ Kamera tidak bisa diakses ("+(e.name||"error")+"). Izinkan kamera di browser, atau coba Mode Demo.");
+    return;
+  }
+  hands=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands/"+f});
+  hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:0.6,minTrackingConfidence:0.6});
+  hands.onResults(res=>{
+    handsData=(res.multiHandLandmarks||[]).map(analyze);
+  });
+  camOn=true;demoOn=false;stage.classList.add("cam-on");stage.classList.remove("demo-on");
+  $("camBtn").textContent="📷 Kamera Nyala ✓";
+  setStatus(customSong&&songArmed?"Kamera nyala 🎧 Lagu otomatis keputar… siap-siap gerakkan tanganmu! Rekamnya klik sendiri ya.":"Kamera nyala! Angkat tanganmu ke layar 🖐️");
+  (async function loop(){
+    if(!camOn)return;
+    if(!sending&&video.readyState>=2){sending=true;try{await hands.send({image:video});}catch(e){}sending=false;}
+    requestAnimationFrame(loop);
+  })();
+  /* lagu tersimpan otomatis keputar begitu kamera dibuka (jeda sebentar buat siap-siap),
+     atau lebih dulu kalau gerakan tangan terdeteksi */
+  if(mode==="neon"&&customSong&&songArmed&&musicOn){
+    setTimeout(()=>{if(camOn&&mode==="neon"&&customSong&&songArmed&&musicOn)playCustomSong();},900);
+  }
+}
+$("camBtn").addEventListener("click",()=>{unlockMusic();startCamera();});
+$("demoBtn").addEventListener("click",()=>{
+  unlockMusic();
+  demoOn=!demoOn;
+  stage.classList.toggle("demo-on",demoOn);
+  $("demoBtn").textContent=demoOn?"🖱️ Demo Nyala ✓":"🖱️ Mode Demo";
+  setStatus(demoOn?"Mode demo: gerakin mouse / sentuh layar di area video. Tahan klik = cubit / buka telapak.":"Mode demo mati.");
+});
+function stagePos(e){const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+stage.addEventListener("pointermove",e=>{pointer={...stagePos(e),down:pointer.down,inside:true};});
+stage.addEventListener("pointerdown",e=>{pointer={...stagePos(e),down:true,inside:true};});
+window.addEventListener("pointerup",()=>pointer.down=false);
+stage.addEventListener("pointerleave",()=>pointer.inside=false);
+
+/* ---------- gambar per frame ---------- */
+function currentHands(){
+  if(camOn&&handsData.length)return handsData;
+  if(demoOn&&pointer.inside){
+    return[{pts:[],pinch:pointer.down,fingers:pointer.down?5:1,open:pointer.down,tips:[{x:pointer.x,y:pointer.y}]}];
+  }
+  return camOn?handsData:[];
+}
+const rainDrops=[];
+function drawGestureEffect(g){
+  if(!g)return;
+  if(g==="rain"){
+    ctx.fillStyle="rgba(13,32,74,.42)";ctx.fillRect(0,0,W,H);
+    while(rainDrops.length<150)rainDrops.push({x:Math.random()*(W+80)-40,y:Math.random()*H,l:12+Math.random()*16,v:11+Math.random()*9});
+    ctx.strokeStyle="rgba(191,219,254,.75)";ctx.lineWidth=1.6;ctx.lineCap="round";
+    rainDrops.forEach(d=>{
+      ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-3,d.y+d.l);ctx.stroke();
+      d.y+=d.v;d.x-=1.6;
+      if(d.y>H+20){d.y=-20;d.x=Math.random()*(W+80);}
+    });
+  }
+  if(g==="love"){
+    const grad=ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,"rgba(249,168,212,.20)");grad.addColorStop(1,"rgba(219,39,119,.42)");
+    ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+    for(let i=0;i<3;i++)particles.push({x:Math.random()*W,y:H+24,vx:(Math.random()-.5)*.8,vy:-1.6-Math.random()*1.8,
+      life:1,decay:0.006+Math.random()*0.006,size:22+Math.random()*34,emo:["💖","💗","🩷","💕"][i%4],rot:(Math.random()-.5)*.4,float:true});
+  }
+  if(g==="disco"){
+    const t=performance.now()/1000;
+    ctx.fillStyle="rgba(20,8,50,.30)";ctx.fillRect(0,0,W,H);
+    for(let i=0;i<6;i++){
+      const ang=Math.sin(t*1.4+i*1.05)*0.85+(i-2.5)*0.34;
+      const x2=W/2+Math.sin(ang)*H*1.15,y2=Math.cos(ang)*H*1.15;
+      ctx.beginPath();ctx.moveTo(W/2,26);
+      ctx.lineTo(x2-52,y2);ctx.lineTo(x2+52,y2);ctx.closePath();
+      ctx.fillStyle="hsla("+((hue+i*60)%360)+",95%,62%,.34)";ctx.fill();
+    }
+    ctx.font="46px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("🪩",W/2,34+Math.sin(t*2)*3);
+    if(Math.random()<0.5)particles.push({x:Math.random()*W,y:Math.random()*H*0.7,vx:0,vy:0.4,life:1,decay:0.03,
+      size:14+Math.random()*16,emo:"✨",rot:0,float:true});
+  }
+}
+function draw(){
+  requestAnimationFrame(draw);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  hue=(hue+1.2)%360;
+  const hs=currentHands();
+  const anyPinch=hs.some(h=>h.pinch),anyOpen=hs.some(h=>h.open);
+
+  /* kejadian cubit / telapak terbuka */
+  if(anyPinch&&!prevPinch){
+    hs.filter(h=>h.pinch).forEach(h=>{
+      const p=h.tips[1]||h.tips[0];
+      if(mode==="neon")burst(p.x,p.y,["💖","✨","⭐","🫶"],22,3.6);
+      if(mode==="birthday")triggerBirthday();
+    });
+  }
+  if(anyOpen&&!prevOpen&&mode==="birthday")triggerBirthday();
+  prevPinch=anyPinch;prevOpen=anyOpen;
+  if(mode==="neon"){
+    const g=updateGesture(hs);
+    drawGestureEffect(g);
+    /* lagu sendiri mulai pas tangan pertama bergerak, sekalian rekam otomatis */
+    if(camOn&&customSong&&songArmed&&musicOn){
+      const real=hs.filter(h=>h.pts&&h.pts.length===21);
+      if(!real.length){handAnchor=null;}
+      else{
+        const c=real[0].pts[9];
+        if(!handAnchor)handAnchor={x:c.x,y:c.y};
+        else if(g||dist(c,handAnchor)>46){
+          playCustomSong();
+        }
+      }
+    }
+  }
+
+  /* lilin ulang tahun ngikutin jumlah jari */
+  if(mode==="birthday"){
+    const f=hs.length?Math.max(...hs.map(h=>h.fingers)):0;
+    [...candlesEl.children].forEach((c,i)=>c.classList.toggle("lit",i<f));
+  }
+
+  /* jejak neon dari ujung telunjuk */
+  if(mode==="neon"){
+    hs.forEach(h=>{const p=h.tips[1]||h.tips[0];if(p)trails.push({x:p.x,y:p.y,life:1,hue});});
+  }
+  for(let i=trails.length-1;i>=0;i--){
+    const t=trails[i];t.life-=0.03;if(t.life<=0){trails.splice(i,1);continue;}
+    ctx.beginPath();ctx.arc(t.x,t.y,3+9*t.life,0,7);
+    ctx.fillStyle="hsla("+t.hue+",95%,68%,"+(0.35*t.life)+")";ctx.fill();
+  }
+
+  /* rangka tangan */
+  hs.forEach(h=>{
+    if(h.pts.length===21){
+      ctx.lineWidth=3;ctx.lineCap="round";
+      CONNECTIONS.forEach(([a,b])=>{
+        ctx.beginPath();ctx.moveTo(h.pts[a].x,h.pts[a].y);ctx.lineTo(h.pts[b].x,h.pts[b].y);
+        ctx.strokeStyle=mode==="neon"?"rgba(34,255,90,.92)":"hsla("+hue+",95%,72%,.85)";ctx.shadowColor=mode==="neon"?"rgba(34,255,90,.8)":"hsla("+hue+",95%,65%,.9)";ctx.shadowBlur=mode==="neon"?4:10;ctx.stroke();
+      });
+      ctx.shadowBlur=0;
+      h.pts.forEach((p,i)=>{
+        ctx.beginPath();ctx.arc(p.x,p.y,[4,8,12,16,20].includes(i)?6:3.5,0,7);
+        ctx.fillStyle=mode==="neon"?"#ff2222":(h.pinch&&[4,8].includes(i)?"#fde68a":"#fff");ctx.fill();
+      });
+    }else if(h.tips[0]){
+      ctx.beginPath();ctx.arc(h.tips[0].x,h.tips[0].y,h.pinch?16:11,0,7);
+      ctx.fillStyle="hsla("+hue+",95%,70%,.9)";ctx.shadowColor="#f9a8d4";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
+    }
+  });
+
+  /* bintang jatuh */
+  if(mode==="star"&&timeLeft>0){
+    const now=performance.now();
+    if(now-lastStarSpawn>650){lastStarSpawn=now;
+      stars.push({x:26+Math.random()*(W-52),y:-30,v:1.6+Math.random()*2.1,gold:Math.random()<0.18,r:20+Math.random()*10,rot:0});}
+  }
+  for(let i=stars.length-1;i>=0;i--){
+    const s=stars[i];s.y+=s.v;s.rot+=0.04;
+    let caught=false;
+    hs.forEach(h=>h.tips.forEach(p=>{if(dist(p,s)<s.r+22)caught=true;}));
+    if(caught&&mode==="star"&&timeLeft>0){
+      const bonus=s.gold&&anyPinch?3:1;score+=bonus;updateScore();
+      burst(s.x,s.y,s.gold?["🌟","✨"]:["⭐","✨"],bonus>1?18:10,3);
+      stars.splice(i,1);continue;
+    }
+    if(s.y>H+40){stars.splice(i,1);continue;}
+    ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.sin(s.rot)*0.35);
+    ctx.font=s.r*2+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.shadowColor=s.gold?"#f59e0b":"#fde68a";ctx.shadowBlur=16;
+    ctx.fillText(s.gold?"🌟":"⭐",0,0);ctx.restore();
+  }
+
+  /* balon */
+  for(let i=balloons.length-1;i>=0;i--){
+    const b=balloons[i];b.y-=b.v;b.wob+=0.05;
+    if(b.y<-70){balloons.splice(i,1);continue;}
+    ctx.font=b.s+"px serif";ctx.textAlign="center";
+    ctx.fillText("🎈",b.x+Math.sin(b.wob)*12,b.y);
+  }
+
+  /* partikel */
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=p.float?-0.008:(p.rect?0.05:0.045);p.life-=p.decay;p.rot+=0.03;
+    if(p.life<=0||p.y>H+60||p.y<-70){particles.splice(i,1);continue;}
+    ctx.save();ctx.globalAlpha=Math.max(p.life,0);ctx.translate(p.x,p.y);ctx.rotate(p.rot||0);
+    if(p.rect){ctx.fillStyle=p.color;ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2);}
+    else{ctx.font=p.size+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(p.emo,0,0);}
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+}
+setMode("neon");draw();
+
+/* ---------- foto & rekaman vertikal buat TikTok ---------- */
+function composite(){
+  const c=document.createElement("canvas");c.width=720;c.height=1280;
+  const g=c.getContext("2d");
+  const grad=g.createLinearGradient(0,0,720,1280);
+  grad.addColorStop(0,"#2e1065");grad.addColorStop(.7,"#831843");grad.addColorStop(1,"#164e63");
+  g.fillStyle=grad;g.fillRect(0,0,720,1280);
+  if(camOn&&video.videoWidth){
+    const vw=video.videoWidth,vh=video.videoHeight,s=Math.max(720/vw,1280/vh);
+    g.save();g.translate(720,0);g.scale(-1,1);
+    g.drawImage(video,(720-vw*s)/2,(1280-vh*s)/2,vw*s,vh*s);g.restore();
+  }
+  g.drawImage(canvas,0,0,720,1280);
+  g.textAlign="center";
+  if(mode==="birthday"){
+    g.fillStyle="#fff";g.shadowColor="rgba(0,0,0,.6)";g.shadowBlur=18;
+    g.font="900 74px system-ui,sans-serif";
+    g.fillText("Selamat",360,250);g.fillText("Ulang Tahun!",360,335);
+    g.font="800 46px system-ui,sans-serif";g.fillText($("bdayName").textContent,360,410);
+    g.font="190px serif";g.fillText("🎂",360,640);
+  }
+  if(mode==="neon"){g.fillStyle="#fff";g.font="800 40px system-ui,sans-serif";
+    g.shadowColor="rgba(0,0,0,.75)";g.shadowBlur=16;g.fillText($("caption").textContent,360,1190);g.shadowBlur=0;}
+  if(mode==="star"){g.fillStyle="#fff";g.font="800 44px system-ui,sans-serif";
+    g.shadowColor="rgba(0,0,0,.6)";g.shadowBlur=14;g.fillText("⭐ Skor "+score,360,90);}
+  g.shadowBlur=0;g.fillStyle="rgba(255,255,255,.85)";g.font="600 30px system-ui,sans-serif";
+  g.fillText("Trend Tangan by natsu 🖐️",360,1225);
+  return c;
+}
+$("shotBtn").addEventListener("click",()=>{
+  const a=document.createElement("a");
+  a.href=composite().toDataURL("image/png");a.download="trend-tangan.png";a.click();
+  setStatus("📸 Foto tersimpan, siap diupload!");
+});
+let recording=false;
+function startRecording(){
+  if(recording)return;
+  if(typeof MediaRecorder==="undefined"){setStatus("⚠️ Browser ini belum mendukung rekaman. Pakai Simpan Foto, atau rekam layar manual ya.");return;}
+  const c=composite(),stream=c.captureStream(30);
+  if(musicDest&&musicOn)musicDest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
+  const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm","video/mp4"].find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}});
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:undefined);
+  const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  /* kalau pakai lagu sendiri di trend 1, rekam sepanjang lagunya (mis. 16 detik)
+     dan mulai lagunya dari awal biar gestur pas sama musiknya */
+  let recDur=mode==="neon"?17:10;
+  if(mode==="neon"&&customSong&&musicOn){
+    const d=customSong.audio.duration;
+    if(isFinite(d)&&d>0)recDur=Math.min(d+0.7,60);
+    songArmed=false;songPlaying=true;
+    try{customSong.audio.currentTime=0;customSong.audio.play().catch(()=>{});}catch(err){}
+  }
+  recording=true;$("recBtn").disabled=true;$("recDot").style.display="flex";
+  const t0=performance.now();
+  const iv=setInterval(()=>{
+    const s=(performance.now()-t0)/1000;
+    $("recTime").textContent="REC "+s.toFixed(0)+"s / "+Math.round(recDur)+"s";
+    const g=c.getContext("2d");g.drawImage(composite(),0,0);
+    if(s>=recDur){clearInterval(iv);rec.stop();}
+  },33);
+  rec.onstop=()=>{
+    recording=false;$("recBtn").disabled=false;$("recDot").style.display="none";
+    const type=mime&&mime.includes("mp4")?"video/mp4":"video/webm";
+    const url=URL.createObjectURL(new Blob(chunks,{type}));
+    const dl=$("dlLink");dl.href=url;dl.download="trend-tangan."+(type==="video/mp4"?"mp4":"webm");
+    dl.classList.add("show");dl.textContent="⬇️ Download hasil rekaman ("+dl.download+")";
+    setStatus("🎬 Rekaman selesai! Download lalu upload ke TikTok/Reels ya.");
+  };
+  rec.start(200);
+  setStatus("🔴 Merekam "+Math.round(recDur)+" detik… gerakin tanganmu sekarang!");
+}
+$("recBtn").addEventListener("click",startRecording);
+$("shareBtn").addEventListener("click",async()=>{
+  const data={title:"Trend Tangan — Hand Tracking TikTok",text:"Coba trend gerakan tangan ini langsung dari browser 🖐️✨",url:location.href};
+  try{if(navigator.share)await navigator.share(data);
+    else{await navigator.clipboard.writeText(location.href);setStatus("🔗 Link tersalin, tinggal kirim ke temanmu!");}}
+  catch(e){}
+});
+})();
+</script>
+</body>
+</html>
