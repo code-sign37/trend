@@ -501,24 +501,64 @@ function stopStarGame(){if(starTimer){clearInterval(starTimer);starTimer=null;}}
 function updateScore(){scoreEl.textContent="⭐ "+score+" · ⏱️ "+Math.max(timeLeft,0);}
 
 /* ---------- kamera + MediaPipe Hands ---------- */
-let hands=null,sending=false;
+let hands=null,sending=false,camStarting=false;
 async function startCamera(){
-  if(camOn)return;
+  if(camOn||camStarting)return;
   if(typeof Hands==="undefined"){setStatus("⚠️ Library hand tracking gagal dimuat. Cek koneksi internet, atau pakai Mode Demo dulu ya.");return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    setStatus("⚠️ Browser ini tidak mendukung akses kamera. Buka pakai Chrome/Safari terbaru lewat https, atau coba Mode Demo.");return;
+  }
+  camStarting=true;
   setStatus("Meminta izin kamera…");
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false});
-    video.srcObject=stream;await video.play();
-  }catch(e){
-    setStatus("⚠️ Kamera tidak bisa diakses ("+(e.name||"error")+"). Izinkan kamera di browser, atau coba Mode Demo.");
+  let stream=null;
+  /* coba beberapa pengaturan kamera: sebagian HP/laptop menolak resolusi atau
+     facingMode tertentu (NotReadableError/OverconstrainedError), jadi turunkan
+     syaratnya pelan-pelan sampai kamera mau nyala */
+  const attempts=[
+    {video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false},
+    {video:{facingMode:"user"},audio:false},
+    {video:true,audio:false}
+  ];
+  let lastErr=null;
+  for(const constraints of attempts){
+    try{stream=await navigator.mediaDevices.getUserMedia(constraints);break;}
+    catch(e){
+      lastErr=e;
+      if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))break; /* izin ditolak: jangan coba lagi */
+    }
+  }
+  if(!stream){
+    camStarting=false;
+    const name=lastErr&&lastErr.name||"error";
+    const hint=name==="NotAllowedError"?"Izin kamera ditolak. Klik ikon kamera/gembok di address bar browser, izinkan kamera buat situs ini, lalu tekan Mulai Kamera lagi.":
+      name==="NotFoundError"||name==="DevicesNotFoundError"?"Tidak ada kamera yang terdeteksi di perangkat ini.":
+      name==="NotReadableError"||name==="TrackStartError"?"Kamera lagi dipakai aplikasi lain atau lagi bermasalah. Tutup aplikasi yang pakai kamera (Zoom/Meet/OBS/dll), lalu tekan Mulai Kamera lagi.":
+      "Izinkan kamera di browser, atau coba Mode Demo.";
+    setStatus("⚠️ Kamera tidak bisa diakses ("+name+"). "+hint);
     return;
   }
-  hands=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands/"+f});
-  hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:0.6,minTrackingConfidence:0.6});
-  hands.onResults(res=>{
-    handsData=(res.multiHandLandmarks||[]).map(analyze);
+  try{
+    video.srcObject=stream;await video.play();
+    hands=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands/"+f});
+    hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:0.6,minTrackingConfidence:0.6});
+    hands.onResults(res=>{
+      handsData=(res.multiHandLandmarks||[]).map(analyze);
+    });
+  }catch(e){
+    stream.getTracks().forEach(t=>t.stop());video.srcObject=null;camStarting=false;
+    setStatus("⚠️ Hand tracking gagal dimulai. Cek koneksi internet, lalu tekan Mulai Kamera lagi, atau pakai Mode Demo.");
+    return;
+  }
+  camStarting=false;
+  const track=stream.getVideoTracks()[0];
+  if(track)track.addEventListener("ended",()=>{
+    if(!camOn)return;
+    camOn=false;handsData=[];stage.classList.remove("cam-on");
+    $("camBtn").textContent="📷 Mulai Kamera";
+    setStatus("⚠️ Kamera terputus. Tekan Mulai Kamera buat menyalakan lagi.");
   });
   camOn=true;demoOn=false;stage.classList.add("cam-on");stage.classList.remove("demo-on");
+  $("demoBtn").textContent="🖱️ Mode Demo";
   $("camBtn").textContent="📷 Kamera Nyala ✓";
   setStatus(mode==="neon"&&customSong?"Kamera nyala. Gerakkan tanganmu — lagunya langsung mulai dari awal.":"Kamera nyala! Angkat tanganmu ke layar 🖐️");
   (async function loop(){
